@@ -1,0 +1,6 @@
+{
+  "name": "Framely - Screenshot Mockup Generator",
+  "description": "Create stunning mockups, screenshot showcases, and presentation graphics with customizable frames, gradients, 3D tilt, dual layouts, and high-res export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
