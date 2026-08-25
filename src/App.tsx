@@ -39,6 +39,12 @@ export default function App() {
           ...prev.images.secondary,
           ...(foundTemplate.config.images?.secondary || {}),
         },
+        screens: foundTemplate.config.layout === 'multi-screen-grid'
+          ? Array.from({ length: 8 }, (_, index) => ({
+              ...(prev.images.screens?.[index] || (index % 2 === 0 ? prev.images.primary : prev.images.secondary)),
+              ...(foundTemplate.config.images?.screens?.[index] || {}),
+            }))
+          : prev.images.screens,
       },
     }));
 

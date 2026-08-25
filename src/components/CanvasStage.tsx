@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { MockupConfig, LayoutType } from '../types';
+import { ImageSlot, MockupConfig, LayoutType } from '../types';
 import { DeviceFrame } from './DeviceFrame';
 import { MESH_PRESETS } from '../constants/backgrounds';
 import {
@@ -26,7 +26,7 @@ interface CanvasStageProps {
   updateConfig?: (updater: (prev: MockupConfig) => MockupConfig) => void;
 }
 
-type DragTarget = 'global' | 'primary' | 'secondary' | 'text';
+type DragTarget = 'global' | 'primary' | 'secondary' | 'text' | `screen-${number}`;
 
 export const CanvasStage: React.FC<CanvasStageProps> = ({
   config,
@@ -65,6 +65,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
   const isDualLayout = layout !== 'single';
   const hasTextOverlay = textOverlay.enabled;
+  const multiScreenSlots = images.screens?.slice(0, 8) ?? [];
 
   // Helper to get target offsets
   const getTargetOffsets = (target: DragTarget): { x: number; y: number } => {
@@ -84,13 +85,21 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           x: images.secondary.frameOffsetX ?? 0,
           y: images.secondary.frameOffsetY ?? 0,
         };
+      default:
+        if (target.startsWith('screen-')) {
+          const index = Number(target.replace('screen-', ''));
+          const screen = images.screens?.[index];
+          return {
+            x: screen?.frameOffsetX ?? 0,
+            y: screen?.frameOffsetY ?? 0,
+          };
+        }
+        return { x: 0, y: 0 };
       case 'text':
         return {
           x: textOverlay.offsetX ?? 0,
           y: textOverlay.offsetY ?? 0,
         };
-      default:
-        return { x: 0, y: 0 };
     }
   };
 
@@ -133,6 +142,20 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 frameOffsetY: newY,
               },
             },
+          };
+        }
+        if (target.startsWith('screen-')) {
+          const index = Number(target.replace('screen-', ''));
+          const screens = [...(prev.images.screens ?? [])];
+          if (!screens[index]) return prev;
+          screens[index] = {
+            ...screens[index],
+            frameOffsetX: newX,
+            frameOffsetY: newY,
+          };
+          return {
+            ...prev,
+            images: { ...prev.images, screens },
           };
         }
         if (target === 'text') {
@@ -435,6 +458,25 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     return {
       transform: transforms.length > 0 ? transforms.join(' ') : undefined,
       transition: isDragging && activeTarget === 'secondary' ? 'none' : 'transform 0.15s ease-out',
+    };
+  };
+
+  const getMultiScreenStyle = (screen: ImageSlot, index: number): React.CSSProperties => {
+    const px = screen.frameOffsetX || 0;
+    const py = screen.frameOffsetY || 0;
+    const scale = screen.frameScale || 1;
+    const rotation = screen.frameRotate ?? (index % 2 === 0 ? -2 : 2);
+    const column = index % 4;
+    const row = Math.floor(index / 4);
+
+    return {
+      left: `${column * 25 + 1}%`,
+      top: `${row * 50 + 3}%`,
+      width: `${screen.frameWidth ?? 22}%`,
+      height: `${screen.frameHeight ?? 42}%`,
+      transform: `translate(${px}px, ${py}px) rotate(${rotation}deg) scale(${scale})`,
+      transformOrigin: 'center',
+      transition: isDragging && activeTarget === `screen-${index}` ? 'none' : 'transform 0.15s ease-out',
     };
   };
 
@@ -1114,7 +1156,83 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               </div>
             )}
 
-            {/* LAYOUT 7: ISOMETRIC 3D */}
+            {/* LAYOUT 7: MULTI-SCREEN GRID (MAXIMUM 8 SCREENS) */}
+            {layout === 'multi-screen-grid' && (
+              <div className="relative w-full h-full min-h-[440px]">
+                {multiScreenSlots.map((screen, index) => {
+                  const screenTarget = `screen-${index}` as DragTarget;
+
+                  return (
+                    <div
+                      key={`multi-screen-${index}`}
+                      id={`draggable-frame-screen-${index + 1}`}
+                      onMouseDown={(e) => handleStartDrag(e, screenTarget)}
+                      onTouchStart={(e) => handleStartDrag(e, screenTarget)}
+                      onMouseEnter={() => setHoveredTarget(screenTarget)}
+                      onMouseLeave={() => setHoveredTarget(null)}
+                      className={`absolute min-w-0 group ${dragModeEnabled ? 'cursor-grab active:cursor-grabbing' : ''} ${
+                        activeTarget === screenTarget && dragModeEnabled ? 'ring-2 ring-blue-500/80' : ''
+                      }`}
+                      style={{ ...getMultiScreenStyle(screen, index), boxShadow: getBoxShadow(), borderRadius: `${frame.cornerRadius}px` }}
+                    >
+                      {dragModeEnabled && hoveredTarget === screenTarget && (
+                        <span className="absolute -top-3 left-1 z-30 px-1.5 py-0.5 rounded bg-blue-600 text-white text-[9px] font-bold shadow-md pointer-events-none">
+                          Screen {index + 1}
+                        </span>
+                      )}
+                      <DeviceFrame
+                        frame={{
+                          ...frame,
+                          windowTitle: `Screen ${index + 1}`,
+                        }}
+                        image={screen}
+                        className="w-full h-full"
+                        isSecondary={index > 0}
+                      />
+                      {dragModeEnabled && (
+                        <button
+                          type="button"
+                          aria-label={`Resize screen ${index + 1}`}
+                          onMouseDown={(e) => {
+                            e.stopPropagation();
+                            const canvas = e.currentTarget.parentElement?.parentElement;
+                            const canvasRect = canvas?.getBoundingClientRect();
+                            if (!canvasRect) return;
+                            const startX = e.clientX;
+                            const startY = e.clientY;
+                            const startWidth = screen.frameWidth ?? 22;
+                            const startHeight = screen.frameHeight ?? 42;
+                            const handleMove = (moveEvent: MouseEvent) => {
+                              const nextWidth = Math.max(8, Math.min(45, startWidth + ((moveEvent.clientX - startX) / canvasRect.width) * 100));
+                              const nextHeight = Math.max(12, Math.min(80, startHeight + ((moveEvent.clientY - startY) / canvasRect.height) * 100));
+                              updateConfig?.((prev) => {
+                                const screens = [...(prev.images.screens ?? [])];
+                                if (!screens[index]) return prev;
+                                screens[index] = {
+                                  ...screens[index],
+                                  frameWidth: Number(nextWidth.toFixed(1)),
+                                  frameHeight: Number(nextHeight.toFixed(1)),
+                                };
+                                return { ...prev, images: { ...prev.images, screens } };
+                              });
+                            };
+                            const handleUp = () => {
+                              window.removeEventListener('mousemove', handleMove);
+                              window.removeEventListener('mouseup', handleUp);
+                            };
+                            window.addEventListener('mousemove', handleMove);
+                            window.addEventListener('mouseup', handleUp);
+                          }}
+                          className="absolute bottom-1 right-1 z-30 w-4 h-4 rounded-sm bg-white/90 border border-zinc-400 cursor-se-resize shadow-sm"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* LAYOUT 8: ISOMETRIC 3D */}
             {layout === 'isometric-3d' && (
               <div
                 id="draggable-frame-primary"

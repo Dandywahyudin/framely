@@ -5,7 +5,8 @@ export type LayoutType =
   | 'stacked-cards' 
   | 'mobile-desktop' 
   | 'phone-trio' 
-  | 'isometric-3d';
+  | 'isometric-3d'
+  | 'multi-screen-grid';
 
 export type FrameStyle = 
   | 'macos' 
@@ -72,6 +73,8 @@ export interface ImageSlot {
   frameOffsetY?: number; // -500 to 500 (drag frame position on canvas)
   frameScale?: number; // custom scale for this frame
   frameRotate?: number; // custom rotation
+  frameWidth?: number; // width percentage on the custom canvas
+  frameHeight?: number; // height percentage on the custom canvas
   filters: ImageFilters;
 }
 
@@ -159,6 +162,7 @@ export interface MockupConfig {
     primary: ImageSlot;
     secondary: ImageSlot;
     tertiary?: ImageSlot;
+    screens?: ImageSlot[];
   };
   textOverlay: TextOverlay;
 }

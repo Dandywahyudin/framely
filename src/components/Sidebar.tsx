@@ -76,6 +76,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [activeImageSlot, setActiveImageSlot] = useState<'primary' | 'secondary'>('primary');
   const primaryInputRef = useRef<HTMLInputElement>(null);
   const secondaryInputRef = useRef<HTMLInputElement>(null);
+  const multiScreenInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const ensureMultiScreens = (screens: ImageSlot[] = []) =>
+    Array.from({ length: Math.min(8, Math.max(0, screens.length)) }, (_, index) =>
+      screens[index] || (index % 2 === 0 ? config.images.primary : config.images.secondary)
+    );
 
   // Update helpers
   const updateConfig = (updater: (prev: MockupConfig) => MockupConfig) => {
@@ -155,11 +161,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   { id: 'mobile-desktop', name: 'Desktop + Mobile', desc: 'Cross-device' },
                   { id: 'phone-trio', name: 'Phone Trio', desc: 'Triple showcase' },
                   { id: 'isometric-3d', name: '3D Isometric', desc: 'Tilted perspective' },
+                  { id: 'multi-screen-grid', name: '8 Screen Grid', desc: 'Up to eight screens' },
                 ].map((item) => (
                   <button
                     key={item.id}
                     id={`layout-opt-${item.id}`}
-                    onClick={() => updateConfig((p) => ({ ...p, layout: item.id as LayoutType }))}
+                    onClick={() =>
+                      updateConfig((p) => ({
+                        ...p,
+                        layout: item.id as LayoutType,
+                        images: item.id === 'multi-screen-grid'
+                          ? { ...p.images, screens: p.images.screens?.length ? p.images.screens.slice(0, 8) : [p.images.primary] }
+                          : p.images,
+                      }))
+                    }
                     className={`p-2.5 rounded-lg border text-left transition-colors ${
                       config.layout === item.id
                         ? 'border-zinc-500 bg-zinc-800 text-white shadow-xs'
@@ -784,6 +799,81 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* Preset Samples Selector */}
+            {config.layout === 'multi-screen-grid' && (
+              <div className="space-y-2.5 p-3 rounded-xl bg-[#12141c] border border-[#1e2230]">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-zinc-300">Multi-Screen Slots</span>
+                  <button
+                    type="button"
+                    disabled={(config.images.screens?.length ?? 0) >= 8}
+                    onClick={() =>
+                      updateConfig((p) => ({
+                        ...p,
+                        images: {
+                          ...p.images,
+                          screens: [
+                            ...ensureMultiScreens(p.images.screens),
+                            p.images.primary,
+                          ].slice(0, 8),
+                        },
+                      }))
+                    }
+                    className="px-2 py-1 rounded-md bg-zinc-800 text-[10px] font-semibold text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Add screen
+                  </button>
+                </div>
+                <div className="text-[10px] text-zinc-500">{config.images.screens?.length ?? 0} / 8 screens</div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {Array.from({ length: 8 }, (_, index) => {
+                    const screen = config.images.screens?.[index];
+                    return (
+                      <button
+                        key={`multi-slot-${index}`}
+                        type="button"
+                        onClick={() => multiScreenInputRefs.current[index]?.click()}
+                        className="relative min-w-0 p-1.5 rounded-lg border border-[#1e2230] bg-[#0a0c11] hover:border-zinc-600 text-left transition-colors"
+                      >
+                        <input
+                          ref={(element) => {
+                            multiScreenInputRefs.current[index] = element;
+                          }}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = (event) => {
+                              const result = event.target?.result as string;
+                              updateConfig((p) => {
+                                const fallback = p.images.screens?.[index] || (index % 2 === 0 ? p.images.primary : p.images.secondary);
+                                const screens = ensureMultiScreens(p.images.screens);
+                                screens[index] = { ...fallback, url: result, name: file.name };
+                                return { ...p, images: { ...p.images, screens } };
+                              });
+                            };
+                            reader.readAsDataURL(file);
+                            e.currentTarget.value = '';
+                          }}
+                        />
+                        <div className="h-12 rounded-md overflow-hidden border border-white/5 bg-[#141722]">
+                          {screen ? (
+                            <img src={screen.url} alt={`Screen ${index + 1}`} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="h-full flex items-center justify-center text-zinc-600 text-[10px]">Empty</div>
+                          )}
+                        </div>
+                        <span className="block mt-1 text-[10px] text-zinc-400 truncate">Screen {index + 1}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Preset Samples Selector */}
             <div className="space-y-2">
