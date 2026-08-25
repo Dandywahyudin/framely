@@ -163,12 +163,16 @@ export interface MockupConfig {
   textOverlay: TextOverlay;
 }
 
+export type DeepPartial<T> = {
+  [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
+};
+
 export interface TemplatePreset {
   id: string;
   name: string;
   description: string;
   category: 'Popular' | 'Showcase' | 'Social' | '3D' | 'Minimal';
-  config: Partial<MockupConfig>;
+  config: DeepPartial<MockupConfig>;
   thumbnailGradient: string;
   badge?: string;
 }
