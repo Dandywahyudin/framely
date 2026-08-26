@@ -25,6 +25,7 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({
     showUrlBar,
     urlText,
     windowTitle,
+    headerScale,
     cornerRadius,
     borderWidth,
     borderColor,
@@ -32,6 +33,15 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({
     darkModeFrame,
     glareEffect,
   } = frame;
+
+  const safeHeaderScale = Math.max(0.6, Math.min(2, headerScale ?? 1));
+  const headerPadX = `${(14 * safeHeaderScale).toFixed(1)}px`;
+  const headerPadY = `${(10 * safeHeaderScale).toFixed(1)}px`;
+  const headerGap = `${(8 * safeHeaderScale).toFixed(1)}px`;
+  const dotSize = `${(12 * safeHeaderScale).toFixed(1)}px`;
+  const headerFontSize = `${(12 * safeHeaderScale).toFixed(1)}px`;
+  const headerIconSize = `${(14 * safeHeaderScale).toFixed(1)}px`;
+  const rightSpacer = `${(40 * safeHeaderScale).toFixed(1)}px`;
 
   // Compute CSS filter string for the inner screenshot
   const filterStyle = [
@@ -198,33 +208,34 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({
     >
       {/* Window Header Bar */}
       <div
-        className={`flex items-center justify-between px-3.5 py-2.5 border-b shrink-0 transition-colors ${headerBg} ${
+        className={`flex items-center justify-between border-b shrink-0 transition-colors ${headerBg} ${
           isDarkHeader ? 'border-zinc-800/80 text-zinc-300' : 'border-zinc-200/80 text-zinc-700'
         }`}
+        style={{ padding: `${headerPadY} ${headerPadX}` }}
       >
         {/* Left Side: Traffic Light Dots or Windows icon */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center" style={{ gap: headerGap }}>
           {controlsStyle === 'classic' && (
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-[#ff5f56] border border-[#e0443e] inline-block shadow-sm" />
-              <span className="w-3 h-3 rounded-full bg-[#ffbd2e] border border-[#dea123] inline-block shadow-sm" />
-              <span className="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29] inline-block shadow-sm" />
+            <div className="flex items-center" style={{ gap: `${(6 * safeHeaderScale).toFixed(1)}px` }}>
+              <span className="rounded-full bg-[#ff5f56] border border-[#e0443e] inline-block shadow-sm" style={{ width: dotSize, height: dotSize }} />
+              <span className="rounded-full bg-[#ffbd2e] border border-[#dea123] inline-block shadow-sm" style={{ width: dotSize, height: dotSize }} />
+              <span className="rounded-full bg-[#27c93f] border border-[#1aab29] inline-block shadow-sm" style={{ width: dotSize, height: dotSize }} />
             </div>
           )}
 
           {controlsStyle === 'minimal' && (
-            <div className="flex items-center gap-1.5">
-              <span className={`w-2.5 h-2.5 rounded-full border ${isDarkHeader ? 'border-zinc-500 bg-zinc-600/30' : 'border-zinc-400 bg-zinc-300/50'}`} />
-              <span className={`w-2.5 h-2.5 rounded-full border ${isDarkHeader ? 'border-zinc-500 bg-zinc-600/30' : 'border-zinc-400 bg-zinc-300/50'}`} />
-              <span className={`w-2.5 h-2.5 rounded-full border ${isDarkHeader ? 'border-zinc-500 bg-zinc-600/30' : 'border-zinc-400 bg-zinc-300/50'}`} />
+            <div className="flex items-center" style={{ gap: `${(6 * safeHeaderScale).toFixed(1)}px` }}>
+              <span className={`rounded-full border ${isDarkHeader ? 'border-zinc-500 bg-zinc-600/30' : 'border-zinc-400 bg-zinc-300/50'}`} style={{ width: `${(10 * safeHeaderScale).toFixed(1)}px`, height: `${(10 * safeHeaderScale).toFixed(1)}px` }} />
+              <span className={`rounded-full border ${isDarkHeader ? 'border-zinc-500 bg-zinc-600/30' : 'border-zinc-400 bg-zinc-300/50'}`} style={{ width: `${(10 * safeHeaderScale).toFixed(1)}px`, height: `${(10 * safeHeaderScale).toFixed(1)}px` }} />
+              <span className={`rounded-full border ${isDarkHeader ? 'border-zinc-500 bg-zinc-600/30' : 'border-zinc-400 bg-zinc-300/50'}`} style={{ width: `${(10 * safeHeaderScale).toFixed(1)}px`, height: `${(10 * safeHeaderScale).toFixed(1)}px` }} />
             </div>
           )}
 
           {controlsStyle === 'monochrome' && (
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-400/60 inline-block" />
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-400/60 inline-block" />
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-400/60 inline-block" />
+            <div className="flex items-center" style={{ gap: `${(6 * safeHeaderScale).toFixed(1)}px` }}>
+              <span className="rounded-full bg-zinc-400/60 inline-block" style={{ width: `${(10 * safeHeaderScale).toFixed(1)}px`, height: `${(10 * safeHeaderScale).toFixed(1)}px` }} />
+              <span className="rounded-full bg-zinc-400/60 inline-block" style={{ width: `${(10 * safeHeaderScale).toFixed(1)}px`, height: `${(10 * safeHeaderScale).toFixed(1)}px` }} />
+              <span className="rounded-full bg-zinc-400/60 inline-block" style={{ width: `${(10 * safeHeaderScale).toFixed(1)}px`, height: `${(10 * safeHeaderScale).toFixed(1)}px` }} />
             </div>
           )}
 
@@ -243,13 +254,14 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({
                 ? 'bg-zinc-800/90 text-zinc-300 border border-zinc-700/60'
                 : 'bg-white/90 text-zinc-700 border border-zinc-200'
             }`}
+            style={{ fontSize: headerFontSize }}
           >
-            <Lock className="w-3 h-3 text-zinc-400 shrink-0" />
+            <Lock className="text-zinc-400 shrink-0" style={{ width: headerIconSize, height: headerIconSize }} />
             <span className="truncate">{urlText || 'https://app.screenhance.com'}</span>
           </div>
         ) : (
           windowTitle && (
-            <div className={`text-xs font-medium truncate max-w-[60%] ${headerTextColor}`}>
+            <div className={`font-medium truncate max-w-[60%] ${headerTextColor}`} style={{ fontSize: headerFontSize }}>
               {windowTitle}
             </div>
           )
@@ -259,7 +271,7 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({
         <div className="flex items-center gap-2">
           {frameStyle === 'safari' && (
             <div className="flex items-center gap-1 text-zinc-400">
-              <Search className="w-3.5 h-3.5" />
+              <Search style={{ width: headerIconSize, height: headerIconSize }} />
             </div>
           )}
           {frameStyle === 'windows' && controlsStyle !== 'none' && (
@@ -270,7 +282,7 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({
             </div>
           )}
           {frameStyle !== 'safari' && frameStyle !== 'windows' && (
-            <div className="w-10" />
+            <div style={{ width: rightSpacer }} />
           )}
         </div>
       </div>

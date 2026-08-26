@@ -103,6 +103,7 @@ export interface FrameSettings {
   showUrlBar: boolean;
   urlText: string;
   windowTitle: string;
+  headerScale: number; // 0.6 to 2.0
   cornerRadius: number; // 0 to 48
   borderWidth: number; // 0 to 8
   borderColor: string;

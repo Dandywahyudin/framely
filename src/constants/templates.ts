@@ -16,6 +16,7 @@ export const DEFAULT_CONFIG: MockupConfig = {
     showUrlBar: false,
     urlText: 'app.beehive.com',
     windowTitle: 'Beehive Analytics',
+    headerScale: 1,
     cornerRadius: 16,
     borderWidth: 1,
     borderColor: '#ffffff',

@@ -68,6 +68,8 @@ const TABS: TabItem[] = [
   { id: 'templates', label: 'Presets', icon: Sparkles },
 ];
 
+const HEX_COLOR_REGEX = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/;
+
 export const Sidebar: React.FC<SidebarProps> = ({
   config,
   onChange,
@@ -360,6 +362,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="w-full accent-zinc-200 h-1 bg-zinc-800 rounded cursor-pointer"
                 />
               </div>
+
+              <div>
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-zinc-400">Header Bar Size</span>
+                  <span className="text-zinc-300 font-mono text-[11px]">
+                    {Math.round((config.frame.headerScale || 1) * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.6"
+                  max="2"
+                  step="0.01"
+                  value={config.frame.headerScale || 1}
+                  onChange={(e) =>
+                    updateConfig((p) => ({
+                      ...p,
+                      frame: { ...p.frame, headerScale: Number(e.target.value) },
+                    }))
+                  }
+                  className="w-full accent-zinc-200 h-1 bg-zinc-800 rounded cursor-pointer"
+                />
+                <input
+                  type="number"
+                  min={60}
+                  max={200}
+                  value={Math.round((config.frame.headerScale || 1) * 100)}
+                  onChange={(e) => {
+                    const rawValue = Number(e.target.value);
+                    if (Number.isNaN(rawValue)) return;
+                    const clamped = Math.max(60, Math.min(200, rawValue));
+                    updateConfig((p) => ({
+                      ...p,
+                      frame: { ...p.frame, headerScale: Number((clamped / 100).toFixed(2)) },
+                    }));
+                  }}
+                  className="mt-2 w-20 px-2 py-1 rounded-md bg-[#0a0c11] border border-[#1e2230] text-[11px] text-zinc-200"
+                  title="Custom header size (%)"
+                />
+              </div>
             </div>
 
             {/* 3D Transform & Tilt */}
@@ -460,6 +502,74 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="w-full accent-zinc-200 h-1 bg-zinc-800 rounded cursor-pointer"
                 />
               </div>
+
+              <div className="pt-2 border-t border-[#1e2230] space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-zinc-400">Device Frame Size</span>
+                  <span className="text-zinc-300 font-mono text-[11px]">
+                    {Math.round((config.transform.scale || 1) * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.4"
+                  max="1.8"
+                  step="0.01"
+                  value={config.transform.scale || 1}
+                  onChange={(e) =>
+                    updateConfig((p) => ({
+                      ...p,
+                      transform: {
+                        ...p.transform,
+                        scale: Number(e.target.value),
+                      },
+                    }))
+                  }
+                  className="w-full accent-zinc-200 h-1 bg-zinc-800 rounded cursor-pointer"
+                />
+
+                <div className="flex items-center gap-1.5">
+                  {[80, 100, 125].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() =>
+                        updateConfig((p) => ({
+                          ...p,
+                          transform: {
+                            ...p.transform,
+                            scale: Number((preset / 100).toFixed(2)),
+                          },
+                        }))
+                      }
+                      className="px-2 py-1 rounded-md text-[10px] bg-[#0a0c11] border border-[#1e2230] text-zinc-300 hover:text-white hover:border-zinc-500"
+                    >
+                      {preset}%
+                    </button>
+                  ))}
+
+                  <input
+                    type="number"
+                    min={40}
+                    max={180}
+                    value={Math.round((config.transform.scale || 1) * 100)}
+                    onChange={(e) => {
+                      const rawValue = Number(e.target.value);
+                      if (Number.isNaN(rawValue)) return;
+                      const clamped = Math.max(40, Math.min(180, rawValue));
+                      updateConfig((p) => ({
+                        ...p,
+                        transform: {
+                          ...p.transform,
+                          scale: Number((clamped / 100).toFixed(2)),
+                        },
+                      }));
+                    }}
+                    className="ml-auto w-16 px-2 py-1 rounded-md bg-[#0a0c11] border border-[#1e2230] text-[11px] text-zinc-200"
+                    title="Custom frame size (%)"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -534,6 +644,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span className="text-[11px] font-mono text-zinc-500 uppercase">{config.background.solidColor}</span>
                   </div>
                 </div>
+
+                <input
+                  type="text"
+                  value={config.background.solidColor}
+                  onChange={(e) => {
+                    const value = e.target.value.trim();
+                    if (HEX_COLOR_REGEX.test(value)) {
+                      updateConfig((p) => ({
+                        ...p,
+                        background: { ...p.background, solidColor: value },
+                      }));
+                    }
+                  }}
+                  placeholder="#2563eb"
+                  className="w-full px-3 py-1.5 rounded-lg bg-[#0a0c11] border border-[#1e2230] text-xs font-mono text-zinc-200 uppercase"
+                />
 
                 <div className="grid grid-cols-7 gap-1.5">
                   {SOLID_PRESETS.map((color) => (
@@ -615,6 +741,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }
                     className="w-full accent-zinc-200 h-1 bg-zinc-800 rounded cursor-pointer"
                   />
+                </div>
+
+                <div className="pt-2 border-t border-[#1e2230] space-y-2">
+                  <span className="text-[11px] font-medium text-zinc-400 block">Custom Gradient Colors (HEX)</span>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    <input
+                      type="text"
+                      value={config.background.gradientFrom}
+                      onChange={(e) => {
+                        const value = e.target.value.trim();
+                        if (HEX_COLOR_REGEX.test(value)) {
+                          updateConfig((p) => ({
+                            ...p,
+                            background: { ...p.background, gradientFrom: value },
+                          }));
+                        }
+                      }}
+                      placeholder="#1e40af"
+                      className="w-full px-3 py-1.5 rounded-lg bg-[#0a0c11] border border-[#1e2230] text-xs font-mono text-zinc-200 uppercase"
+                    />
+                    <input
+                      type="text"
+                      value={config.background.gradientVia || ''}
+                      onChange={(e) => {
+                        const value = e.target.value.trim();
+                        if (value === '') {
+                          updateConfig((p) => ({
+                            ...p,
+                            background: { ...p.background, gradientVia: undefined },
+                          }));
+                          return;
+                        }
+                        if (HEX_COLOR_REGEX.test(value)) {
+                          updateConfig((p) => ({
+                            ...p,
+                            background: { ...p.background, gradientVia: value },
+                          }));
+                        }
+                      }}
+                      placeholder="#2563eb (optional)"
+                      className="w-full px-3 py-1.5 rounded-lg bg-[#0a0c11] border border-[#1e2230] text-xs font-mono text-zinc-200 uppercase"
+                    />
+                    <input
+                      type="text"
+                      value={config.background.gradientTo}
+                      onChange={(e) => {
+                        const value = e.target.value.trim();
+                        if (HEX_COLOR_REGEX.test(value)) {
+                          updateConfig((p) => ({
+                            ...p,
+                            background: { ...p.background, gradientTo: value },
+                          }));
+                        }
+                      }}
+                      placeholder="#38bdf8"
+                      className="w-full px-3 py-1.5 rounded-lg bg-[#0a0c11] border border-[#1e2230] text-xs font-mono text-zinc-200 uppercase"
+                    />
+                  </div>
                 </div>
               </div>
             )}
