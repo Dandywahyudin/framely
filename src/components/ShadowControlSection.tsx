@@ -17,6 +17,8 @@ import {
   Palette,
 } from 'lucide-react';
 
+const HEX_COLOR_REGEX = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/;
+
 interface ShadowControlSectionProps {
   config: MockupConfig;
   updateConfig: (updater: (prev: MockupConfig) => MockupConfig) => void;
@@ -275,6 +277,29 @@ export const ShadowControlSection: React.FC<ShadowControlSectionProps> = ({
               <span className="text-[10px] font-bold text-zinc-400">+</span>
             </label>
           </div>
+
+          <input
+            key={`shadow-${currentShadow.color}`}
+            type="text"
+            defaultValue={currentShadow.color}
+            placeholder="#000000"
+            onBlur={(e) => {
+              const value = e.target.value.trim();
+              const normalized = value.startsWith('#') ? value : `#${value}`;
+              if (HEX_COLOR_REGEX.test(normalized)) {
+                handleColorChange(normalized);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              const value = (e.target as HTMLInputElement).value.trim();
+              const normalized = value.startsWith('#') ? value : `#${value}`;
+              if (HEX_COLOR_REGEX.test(normalized)) {
+                handleColorChange(normalized);
+              }
+            }}
+            className="w-full px-3 py-1.5 rounded-lg bg-[#0a0c11] border border-[#1e2230] text-xs font-mono text-zinc-200 uppercase"
+          />
         </div>
       )}
 

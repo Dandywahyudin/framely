@@ -91,6 +91,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
     onChange(updater(config));
   };
 
+  const commitHexValue = (
+    rawValue: string,
+    apply: (hexValue: string) => void
+  ) => {
+    const trimmed = rawValue.trim();
+    const normalized = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+    if (HEX_COLOR_REGEX.test(normalized)) {
+      apply(normalized);
+    }
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, slot: 'primary' | 'secondary') => {
     const file = e.target.files?.[0];
     if (file) {
@@ -361,6 +372,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }
                   className="w-full accent-zinc-200 h-1 bg-zinc-800 rounded cursor-pointer"
                 />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-zinc-400">Border Color</span>
+                  <span className="text-zinc-300 font-mono text-[11px] uppercase">{config.frame.borderColor}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={config.frame.borderColor}
+                    onChange={(e) =>
+                      updateConfig((p) => ({
+                        ...p,
+                        frame: { ...p.frame, borderColor: e.target.value },
+                      }))
+                    }
+                    className="w-7 h-7 rounded cursor-pointer bg-transparent border-0"
+                  />
+                  <input
+                    key={`border-${config.frame.borderColor}`}
+                    type="text"
+                    defaultValue={config.frame.borderColor}
+                    onBlur={(e) =>
+                      commitHexValue(e.target.value, (hex) =>
+                        updateConfig((p) => ({
+                          ...p,
+                          frame: { ...p.frame, borderColor: hex },
+                        }))
+                      )
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return;
+                      commitHexValue((e.target as HTMLInputElement).value, (hex) =>
+                        updateConfig((p) => ({
+                          ...p,
+                          frame: { ...p.frame, borderColor: hex },
+                        }))
+                      );
+                    }}
+                    placeholder="#ffffff"
+                    className="flex-1 px-3 py-1.5 rounded-lg bg-[#0a0c11] border border-[#1e2230] text-xs font-mono text-zinc-200 uppercase"
+                  />
+                </div>
               </div>
 
               <div>
@@ -646,16 +701,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
 
                 <input
+                  key={`solid-${config.background.solidColor}`}
                   type="text"
-                  value={config.background.solidColor}
-                  onChange={(e) => {
-                    const value = e.target.value.trim();
-                    if (HEX_COLOR_REGEX.test(value)) {
+                  defaultValue={config.background.solidColor}
+                  onBlur={(e) =>
+                    commitHexValue(e.target.value, (hex) =>
                       updateConfig((p) => ({
                         ...p,
-                        background: { ...p.background, solidColor: value },
-                      }));
-                    }
+                        background: { ...p.background, solidColor: hex },
+                      }))
+                    )
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return;
+                    commitHexValue((e.target as HTMLInputElement).value, (hex) =>
+                      updateConfig((p) => ({
+                        ...p,
+                        background: { ...p.background, solidColor: hex },
+                      }))
+                    );
                   }}
                   placeholder="#2563eb"
                   className="w-full px-3 py-1.5 rounded-lg bg-[#0a0c11] border border-[#1e2230] text-xs font-mono text-zinc-200 uppercase"
@@ -747,24 +811,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="text-[11px] font-medium text-zinc-400 block">Custom Gradient Colors (HEX)</span>
                   <div className="grid grid-cols-1 gap-1.5">
                     <input
+                      key={`grad-from-${config.background.gradientFrom}`}
                       type="text"
-                      value={config.background.gradientFrom}
-                      onChange={(e) => {
-                        const value = e.target.value.trim();
-                        if (HEX_COLOR_REGEX.test(value)) {
+                      defaultValue={config.background.gradientFrom}
+                      onBlur={(e) =>
+                        commitHexValue(e.target.value, (hex) =>
                           updateConfig((p) => ({
                             ...p,
-                            background: { ...p.background, gradientFrom: value },
-                          }));
-                        }
+                            background: { ...p.background, gradientFrom: hex },
+                          }))
+                        )
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter') return;
+                        commitHexValue((e.target as HTMLInputElement).value, (hex) =>
+                          updateConfig((p) => ({
+                            ...p,
+                            background: { ...p.background, gradientFrom: hex },
+                          }))
+                        );
                       }}
                       placeholder="#1e40af"
                       className="w-full px-3 py-1.5 rounded-lg bg-[#0a0c11] border border-[#1e2230] text-xs font-mono text-zinc-200 uppercase"
                     />
                     <input
+                      key={`grad-via-${config.background.gradientVia || 'empty'}`}
                       type="text"
-                      value={config.background.gradientVia || ''}
-                      onChange={(e) => {
+                      defaultValue={config.background.gradientVia || ''}
+                      onBlur={(e) => {
                         const value = e.target.value.trim();
                         if (value === '') {
                           updateConfig((p) => ({
@@ -773,27 +847,53 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           }));
                           return;
                         }
-                        if (HEX_COLOR_REGEX.test(value)) {
+                        commitHexValue(value, (hex) =>
                           updateConfig((p) => ({
                             ...p,
-                            background: { ...p.background, gradientVia: value },
+                            background: { ...p.background, gradientVia: hex },
+                          }))
+                        );
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter') return;
+                        const value = (e.target as HTMLInputElement).value.trim();
+                        if (value === '') {
+                          updateConfig((p) => ({
+                            ...p,
+                            background: { ...p.background, gradientVia: undefined },
                           }));
+                          return;
                         }
+                        commitHexValue(value, (hex) =>
+                          updateConfig((p) => ({
+                            ...p,
+                            background: { ...p.background, gradientVia: hex },
+                          }))
+                        );
                       }}
                       placeholder="#2563eb (optional)"
                       className="w-full px-3 py-1.5 rounded-lg bg-[#0a0c11] border border-[#1e2230] text-xs font-mono text-zinc-200 uppercase"
                     />
                     <input
+                      key={`grad-to-${config.background.gradientTo}`}
                       type="text"
-                      value={config.background.gradientTo}
-                      onChange={(e) => {
-                        const value = e.target.value.trim();
-                        if (HEX_COLOR_REGEX.test(value)) {
+                      defaultValue={config.background.gradientTo}
+                      onBlur={(e) =>
+                        commitHexValue(e.target.value, (hex) =>
                           updateConfig((p) => ({
                             ...p,
-                            background: { ...p.background, gradientTo: value },
-                          }));
-                        }
+                            background: { ...p.background, gradientTo: hex },
+                          }))
+                        )
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter') return;
+                        commitHexValue((e.target as HTMLInputElement).value, (hex) =>
+                          updateConfig((p) => ({
+                            ...p,
+                            background: { ...p.background, gradientTo: hex },
+                          }))
+                        );
                       }}
                       placeholder="#38bdf8"
                       className="w-full px-3 py-1.5 rounded-lg bg-[#0a0c11] border border-[#1e2230] text-xs font-mono text-zinc-200 uppercase"
