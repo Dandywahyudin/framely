@@ -40,6 +40,7 @@ import {
   Wand2,
   Sun,
   Move,
+  Trash2,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -829,6 +830,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="grid grid-cols-2 gap-1.5">
                   {Array.from({ length: 8 }, (_, index) => {
                     const screen = config.images.screens?.[index];
+                    const canDeleteScreen = (config.images.screens?.length ?? 0) > 1 && index < (config.images.screens?.length ?? 0);
                     return (
                       <button
                         key={`multi-slot-${index}`}
@@ -867,6 +869,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <div className="h-full flex items-center justify-center text-zinc-600 text-[10px]">Empty</div>
                           )}
                         </div>
+                        {screen && (
+                          <button
+                            type="button"
+                            disabled={!canDeleteScreen}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              updateConfig((p) => {
+                                const currentScreens = p.images.screens ?? [];
+                                if (currentScreens.length <= 1 || index >= currentScreens.length) return p;
+                                const nextScreens = currentScreens.filter((_, slotIndex) => slotIndex !== index);
+                                return {
+                                  ...p,
+                                  images: {
+                                    ...p.images,
+                                    screens: nextScreens,
+                                  },
+                                };
+                              });
+                            }}
+                            className="absolute top-2 right-2 z-20 w-5 h-5 rounded-md bg-black/60 border border-white/20 flex items-center justify-center text-zinc-200 hover:text-white hover:bg-black/80 disabled:opacity-30 disabled:cursor-not-allowed"
+                            title="Delete screen"
+                            aria-label={`Delete screen ${index + 1}`}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
                         <span className="block mt-1 text-[10px] text-zinc-400 truncate">Screen {index + 1}</span>
                       </button>
                     );
